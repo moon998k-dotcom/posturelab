@@ -204,6 +204,12 @@ body.mode-dark .app-nav { display: none !important; }
 .assess-card.primary-a { background: linear-gradient(150deg, #F0FDFA 0%, #FFFFFF 65%); border-color: var(--brand-border); }
 .ac-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .ac-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); }
+.assess-card.locked { background: #F8FAFC; border: 1.5px dashed var(--border-strong); position: relative; }
+.assess-card.locked:hover { border-color: var(--brand); transform: translateY(-1px); }
+.assess-card.locked .ac-main { opacity: 0.72; }
+.assess-card.locked .ac-tags { opacity: 0.68; }
+.lock-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: var(--r-pill); background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+.lock-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12px; font-weight: 700; color: var(--brand-hover); }
 
 /* 2x2 Four-View Shoot Grid */
 .shoot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 680px; margin: 0 auto; width: 100%; }
@@ -669,7 +675,7 @@ body.mode-dark .app-nav { display: none !important; }
 
 <div class="guide-modal" id="contact-modal" aria-modal="true" role="dialog" style="width:400px">
   <div class="gm-head">
-    <div><h3>专业评估解读与预约</h3><p>长按保存二维码，或直接联系评估师获取针对性建议</p></div>
+    <div><h3 id="cm-title">专业评估解读与预约</h3><p id="cm-sub">长按保存二维码，或直接联系评估师获取针对性建议</p></div>
     <button type="button" class="btn btn-sm" id="cm-close" aria-label="关闭">×</button>
   </div>
   <div class="gm-body" style="gap:12px">
@@ -735,6 +741,7 @@ const VIEWS_4 = ['front', 'right', 'back', 'left'];
 const CONTACT_PHONE = '18126324210';
 const CONTACT_PHONE_FMT = '181-2632-4210';
 const IS_WECHAT = /MicroMessenger/i.test(navigator.userAgent || '');
+const LOCKED_ASSESS = { foot: '足部力线与足弓评估', ohs: '过顶深蹲 - Lab' };
 const CONTACT_QR_DATA_URL = 'data:image/png;base64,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';
 const REPORT_CONTACT_CARD_HTML = `<section class="contact-banner" aria-label="评估解读咨询">
   <div style="min-width:200px;flex:1">
@@ -1768,7 +1775,10 @@ async function copyTextSafe(txt) {
     return !!ok;
   } catch (e) { return false; }
 }
-function openContactModal() {
+function openContactModal(opts) {
+  const titleEl = $('cm-title'), subEl = $('cm-sub');
+  if (titleEl) titleEl.textContent = (opts && opts.title) || '专业评估解读与预约';
+  if (subEl) subEl.textContent = (opts && opts.sub) || '长按保存二维码，或直接联系评估师获取针对性建议';
   const qr = $('cm-qr');
   if (qr && !qr.getAttribute('src')) qr.src = CONTACT_QR_DATA_URL;
   const tip = $('cm-qr-tip');
@@ -2013,15 +2023,17 @@ function mountAssessHub(root) {
         <div><div style="font-size:17px;font-weight:800;margin-bottom:4px">全身静态体态评估</div><div style="font-size:12.5px;color:var(--text-2)">正面/右侧/背面/左侧 2×2 四宫格采集，放大镜校准关键点，实时输出 14 项体态指标与 BMI 报告。</div></div>
         <div class="ac-tags"><span class="ac-tag">4张照片</span><span class="ac-tag">14项指标</span><span class="ac-tag">前后对比</span></div>
       </button>
-      <button type="button" class="assess-card" data-start="foot">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">🦶</span><span class="type-badge tb-foot">下肢地基</span></div>
-        <div><div style="font-size:17px;font-weight:800;margin-bottom:4px">足部力线与足弓评估</div><div style="font-size:12.5px;color:var(--text-2)">舟骨高/足弓长自动计算足弓高比率（男16%/女15%），结合跟骨内外翻与承重分布评估。</div></div>
+      <button type="button" class="assess-card locked" data-start="foot">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">🦶</span><span class="lock-badge">🔒 预约开启</span></div>
+        <div class="ac-main"><div style="font-size:17px;font-weight:800;margin-bottom:4px">足部力线与足弓评估</div><div style="font-size:12.5px;color:var(--text-2)">舟骨高/足弓长自动计算足弓高比率（男16%/女15%），结合跟骨内外翻与承重分布评估。</div></div>
         <div class="ac-tags"><span class="ac-tag">足弓高比率</span><span class="ac-tag">跟骨力线</span><span class="ac-tag">C02经典口径</span></div>
+        <div class="lock-foot"><span>🔒 需评估师 1 对 1 指导评估</span><span>联系预约 →</span></div>
       </button>
-      <button type="button" class="assess-card" data-start="ohs">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">🏋️</span><span class="type-badge tb-ohs">动态关节</span></div>
-        <div><div style="font-size:17px;font-weight:800;margin-bottom:4px">过顶深蹲 - Lab</div><div style="font-size:12.5px;color:var(--text-2)">7 大关节活动度与代偿筛查（足外八、膝内扣、骨盆眨眼、双臂前落等），自动推导肌失衡。</div></div>
+      <button type="button" class="assess-card locked" data-start="ohs">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">🏋️</span><span class="lock-badge">🔒 预约开启</span></div>
+        <div class="ac-main"><div style="font-size:17px;font-weight:800;margin-bottom:4px">过顶深蹲 - Lab</div><div style="font-size:12.5px;color:var(--text-2)">7 大关节活动度与代偿筛查（足外八、膝内扣、骨盆眨眼、双臂前落等），自动推导肌失衡。</div></div>
         <div class="ac-tags"><span class="ac-tag">关节活动度</span><span class="ac-tag">7维代偿</span><span class="ac-tag">即刻出报告</span></div>
+        <div class="lock-foot"><span>🔒 需评估师 1 对 1 指导评估</span><span>联系预约 →</span></div>
       </button>
       <button type="button" class="assess-card" data-start="face">
         <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">🙂</span><span class="type-badge tb-face">对称筛查</span></div>
@@ -2037,11 +2049,20 @@ function mountAssessHub(root) {
   $('ah-prof').onclick = () => openProfilesModal(false);
   root.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => navigate(b.dataset.go); });
   root.querySelectorAll('[data-start]').forEach(b => {
-    b.onclick = () => ensureProfileThen(() => {
+    b.onclick = () => {
       const target = b.dataset.start;
-      if (target === 'shoot') Store.resetDraft();
-      navigate(target);
-    });
+      if (LOCKED_ASSESS[target]) {
+        openContactModal({
+          title: `🔒 ${LOCKED_ASSESS[target]} · 预约开启`,
+          sub: '该项目需评估师 1 对 1 指导评估，请扫码或致电预约开启'
+        });
+        return;
+      }
+      ensureProfileThen(() => {
+        if (target === 'shoot') Store.resetDraft();
+        navigate(target);
+      });
+    };
   });
   return () => {};
 }
@@ -3135,8 +3156,13 @@ async function renderRoute() {
   else if (route === 'shoot') cleanup = mountShootGrid(root);
   else if (route === 'capture') cleanup = mountCapture(root, params.get('v'));
   else if (route === 'calibrate') cleanup = mountCalibrate(root);
-  else if (route === 'foot') cleanup = mountFootAssess(root);
-  else if (route === 'ohs') cleanup = mountOHSAssess(root);
+  else if (LOCKED_ASSESS[route]) {
+    cleanup = mountAssessHub(root);
+    openContactModal({
+      title: `🔒 ${LOCKED_ASSESS[route]} · 预约开启`,
+      sub: '该项目需评估师 1 对 1 指导评估，请扫码或致电预约开启'
+    });
+  }
   else if (route === 'face') cleanup = mountFaceAssess(root);
   else if (route === 'history') cleanup = await mountHistory(root);
   else cleanup = await mountReport(root);
